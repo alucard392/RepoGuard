@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -17,7 +16,7 @@ FAKE_PASSWORD = "pass" + "word = " + "a1b2c3d4e5f6g7h8"
 
 def run_cli(args: list[str], cwd: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, "-m", "repoguard"] + args,
+        [sys.executable, "-m", "noxwarden"] + args,
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -35,7 +34,7 @@ class CLITests(unittest.TestCase):
     def test_version(self) -> None:
         res = run_cli(["--version"])
         self.assertEqual(res.returncode, 0)
-        self.assertIn("repoguard", res.stdout)
+        self.assertIn("noxwarden", res.stdout)
 
     def test_clean_repo_exit_zero(self) -> None:
         (self.root / "README.md").write_text("# hi\n")
@@ -81,7 +80,7 @@ class CLITests(unittest.TestCase):
         (self.root / "LICENSE").write_text("MIT\n")
         (self.root / ".gitignore").write_text("*.pyc\n")
         (self.root / "secret.env").write_text("token = " + FAKE_TOKEN + "\n")
-        (self.root / ".repoguardignore").write_text("secret.env\n")
+        (self.root / ".noxwardenignore").write_text("secret.env\n")
         res = run_cli(["scan", str(self.root)])
         self.assertEqual(res.returncode, 0)
         self.assertNotIn("secret.env", res.stdout)

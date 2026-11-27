@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from repoguard.files import (
-    BINARY_EXTENSIONS,
+from noxwarden.files import (
     SAFE_UPPER_BOUND,
     iter_files,
     file_checks,

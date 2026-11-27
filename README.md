@@ -1,8 +1,8 @@
-# RepoGuard
+# Noxwarden
 
 **A local, offline repository hygiene scanner for Python 3.10+.** Find likely leaked credentials, sensitive files, oversized files and missing repository basics before you commit or push.
 
-RepoGuard provides a desktop GUI (Tkinter) and a command-line interface. It is read-only: it does not rewrite files, upload content, or contact a service.
+Noxwarden provides a desktop GUI (Tkinter) and a command-line interface. It is read-only: it does not rewrite files, upload content, or contact a service.
 
 ## Highlights
 
@@ -11,17 +11,14 @@ RepoGuard provides a desktop GUI (Tkinter) and a command-line interface. It is r
 - Checks file sizes and basic repository metadata (README, LICENSE, .gitignore).
 - Scans either the working tree or the exact staged Git blobs.
 - Redacts detected secret values in findings (never printed).
-- Supports a root-level .repoguardignore with glob patterns.
+- Supports a root-level .noxwardenignore with glob patterns.
 - Native Tkinter GUI and CLI; no third-party runtime dependencies.
-- GUI supports sortable findings, severity/search filters, a configurable large-file threshold, keyboard shortcuts, and redacted JSON export.
-- Offline operation; no telemetry, analytics, or automatic remediation.
-- CLI: `--verbose`, `--quiet`, `--summary-only` modes for CI integration.
-
-## Screenshots
-
-The desktop screenshot below was captured from a real GUI scan using synthetic, nonfunctional credential-like test values. The values are redacted in the interface.
-
-![RepoGuard desktop interface](docs/images/repoguard-gui.png)
+- GUI uses a dark slate/indigo interface, sortable findings, severity/search filters, policy selection, live per-file progress, cancellation, SARIF/JSON export, and baseline load/save.
+- Exports standards-based SARIF 2.1.0 with repository-relative paths and stable finding fingerprints for GitHub code scanning.
+- Baselines store SHA-256 identity hashes only; no secret values or source snippets are written to baseline files. Comparisons report existing, new, and resolved findings.
+- Built-in `balanced`, `strict`, and `permissive` policy profiles, plus validated custom JSON profiles.
+- Offline operation; no telemetry, analytics, credential verification, or automatic remediation.
+- CLI: `--verbose`, `--quiet`, `--summary-only`, `--baseline`, `--write-baseline`, `--profile`, and `--config` modes for local and CI workflows.
 
 ## Requirements and installation
 
@@ -32,37 +29,44 @@ The desktop screenshot below was captured from a real GUI scan using synthetic, 
 From a clone or downloaded source directory:
 
     python -m pip install .
-    repoguard --version
+    noxwarden --version
+
+The former `repoguard` command and `python -m repoguard` remain as temporary compatibility aliases for existing scripts. New projects should use `noxwarden`.
 
 Run without installing:
 
-    python -m repoguard --version
+    python -m noxwarden --version
 
 ## Desktop GUI
 
 Launch:
 
-    repoguard gui
-    python -m repoguard gui
+    noxwarden gui
+    python -m noxwarden gui
 
 Optionally pass a repository path:
 
-    repoguard gui ./my-project
+    noxwarden gui ./my-project
 
-Choose a folder, select Scan Working Tree or Scan Staged, then select a finding to inspect its redacted evidence and suggested fix. Adjust the large-file threshold (0.1–1024 MB), click table headings to sort, and use Clear to reset filters. Export results as JSON from the detail toolbar. The How to use button contains the full in-app guide.
+Choose a folder, select a policy profile, then scan the Working Tree or Git Staged snapshot. Select a finding to inspect its redacted evidence and suggested fix. Adjust the large-file threshold (0.1–1024 MB), click table headings to sort, and use Clear to reset filters. Export JSON/SARIF or load/save a baseline from the results panel. Progress updates show the current file without freezing the window. The How to use button contains the in-app guide.
 
 Keyboard shortcuts: `Ctrl+O` browse for a folder, `Ctrl+R` scan the working tree, `Ctrl+F` focus search, `Ctrl+E` export JSON, `Esc` cancel a scan, and `F1` open the guide.
 
 ## Command-line usage
 
-    repoguard scan .
-    repoguard scan --staged .
-    repoguard scan --format json .
-    repoguard scan --max-size-mb 10 .
-    repoguard scan --fail-on medium .
-    repoguard scan --verbose .
-    repoguard scan --quiet .
-    repoguard scan --summary-only --format json .
+    noxwarden scan .
+    noxwarden scan --staged .
+    noxwarden scan --format json .
+    noxwarden scan --format sarif . > results.sarif
+    noxwarden scan --profile strict .
+    noxwarden scan --config policy.json .
+    noxwarden scan --write-baseline .noxwarden-baseline.json .
+    noxwarden scan --baseline .noxwarden-baseline.json .
+    noxwarden scan --max-size-mb 10 .
+    noxwarden scan --fail-on medium .
+    noxwarden scan --verbose .
+    noxwarden scan --quiet .
+    noxwarden scan --summary-only --format json .
 
 | Exit code | Meaning |
 |---|---|
@@ -71,7 +75,7 @@ Keyboard shortcuts: `Ctrl+O` browse for a folder, `Ctrl+R` scan the working tree
 | 2 | Usage or scan error |
 | 130 | Interrupted from the terminal |
 
-The default threshold is --fail-on high. JSON mode writes one JSON document to stdout and sends diagnostics to stderr.
+The default threshold is --fail-on high. JSON and SARIF modes write one machine-readable document to stdout; progress and operational diagnostics go to stderr. See [SARIF and baselines](docs/SARIF_AND_BASELINES.md), [policy profiles](docs/POLICY_PROFILES.md), and [GitHub Actions/pre-commit integration](docs/GITHUB_ACTIONS.md).
 
 ## What is checked
 
@@ -91,7 +95,7 @@ The exact detector patterns are heuristic and may change between versions. A fin
 
 ## Ignore rules
 
-Create .repoguardignore in the scan root. Supported examples:
+Create `.noxwardenignore` in the scan root. Existing `.repoguardignore` files are still read when `.noxwardenignore` is absent. If both exist, `.noxwardenignore` takes precedence. Supported examples:
 
     *.log
     build/
@@ -102,7 +106,7 @@ Blank lines and lines beginning with # are ignored. Basename globs match at any 
 
 ## Privacy, security and limitations
 
-RepoGuard operates locally and does not make network requests, send telemetry, upload files, or modify the scanned repository. Secret values are redacted in findings. Review all findings before acting.
+Noxwarden operates locally and does not make network requests, send telemetry, upload files, or modify the scanned repository. Secret values are redacted in findings. Review all findings before acting.
 
 No scanner can guarantee detection. Obfuscated, split, encoded, dynamically assembled, or unusual secrets may be missed. Generic-secret heuristics can produce false positives. Large files may be skipped for content scanning while still receiving filename/size checks.
 
@@ -110,11 +114,13 @@ No scanner can guarantee detection. Obfuscated, split, encoded, dynamically asse
 
 ## Development
 
+    python -m pytest -q
     python -m unittest discover -s tests -v
-    python -m compileall -q repoguard tests
+    ruff check noxwarden repoguard tests
+    python -m compileall -q noxwarden repoguard tests
     python -m build
 
-See CONTRIBUTING.md, SECURITY.md, SUPPORT.md, GUI_TESTING.md and RELEASE_CHECKLIST.md.
+See [migration notes](docs/MIGRATION.md), [SARIF and baselines](docs/SARIF_AND_BASELINES.md), [policy profiles](docs/POLICY_PROFILES.md), [GitHub Actions and pre-commit](docs/GITHUB_ACTIONS.md), [detection rules](docs/DETECTION_RULES.md), and the [launch plan](docs/LAUNCH_PLAN.md). Also see CONTRIBUTING.md, SECURITY.md, SUPPORT.md, GUI_TESTING.md and RELEASE_CHECKLIST.md.
 
 ## Project governance
 

@@ -24,35 +24,48 @@ jobs:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install project
-        run: python -m pip install .
+      - name: Install project and lint tool
+        run: python -m pip install . ruff
+      - name: Lint source and tests
+        run: ruff check noxwarden repoguard tests
       - name: Run unit and integration tests
         run: python -m unittest discover -s tests -v
       - name: Compile source and tests
-        run: python -m compileall -q repoguard tests
+        run: python -m compileall -q noxwarden repoguard tests
+      - name: Self-scan and SARIF smoke test
+        run: |
+          noxwarden scan --quiet .
+          python -c "import json,subprocess; p=subprocess.run(['noxwarden','scan','--format','sarif','.'],capture_output=True,text=True); assert p.returncode == 0, p.stderr; assert json.loads(p.stdout)['version'] == '2.1.0'"
       - name: CLI smoke tests
         run: |
+          noxwarden --version
+          python -m noxwarden --version
+          noxwarden --help
+          noxwarden scan --help
+          repoguard --version
           python -m repoguard --version
-          python -m repoguard --help
-          python -m repoguard scan --help
 
   build:
     name: Build source and wheel distributions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - name: Install build frontend
-        run: python -m pip install --upgrade build
+      - name: Install build and metadata validators
+        run: python -m pip install --upgrade build twine
       - name: Build distributions
         run: python -m build
-      - name: Verify distribution files exist
+      - name: Validate distribution metadata
+        run: python -m twine check dist/*
+      - name: Install and smoke-test the wheel
         run: |
-          test -f dist/*.whl
-          test -f dist/*.tar.gz
+          python -m pip install --no-deps dist/*.whl
+          noxwarden --version
+          repoguard --version
+          python -m repoguard --version

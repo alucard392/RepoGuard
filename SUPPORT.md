@@ -8,7 +8,7 @@
 
 ## Before asking for help
 
-Include RepoGuard version, Python version, operating system, scan mode, command or steps used, and sanitized output.
+Include Noxwarden version, Python version, operating system, scan mode, command or steps used, and sanitized output.
 
 Never attach repositories containing private source code, credentials, personal data, or confidential files unless reviewed and sanitized. Do not post real tokens, passwords, private keys or environment files.
 

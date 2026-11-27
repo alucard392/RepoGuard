@@ -1,4 +1,4 @@
-# RepoGuard v0.1.0 — Release Audit
+# RepoGuard v0.1.0 — Historical Release Audit
 
 **Audit date:** 2026-11-16
 
@@ -31,7 +31,7 @@ The full green workflow run belongs to the application/test commit above. Later 
 
 ## Application and security scope
 
-RepoGuard is a local, offline repository hygiene scanner with a command-line interface and Tkinter GUI. It checks for likely leaked credentials, sensitive files, oversized files, and missing repository basics. Findings redact detected secret values.
+RepoGuard was a local, offline repository hygiene scanner with a command-line interface and Tkinter GUI. It checks for likely leaked credentials, sensitive files, oversized files, and missing repository basics. Findings redact detected secret values.
 
 The scanner is heuristic. It can produce false positives and miss obfuscated, split, encoded, dynamically assembled, or unusual secrets. A clean scan is not proof that a repository contains no secrets.
 

@@ -76,7 +76,7 @@ HEROKU_API_KEY = re.compile(
 # Values may contain spaces when quoted.
 GENERIC_SECRET = re.compile(
     r"""
-    (?<![A-Za-z0-9_.-])
+    (?<![A-Za-z0-9.-])
     (?P<key_quote>["']?)
     (?P<key>
         password|passwd|pwd|secret|token|api[._]?key|apikey|
@@ -103,7 +103,7 @@ GENERIC_SECRET = re.compile(
 # Generic secret for YAML multiline block scalars (key: |\\n  value)
 GENERIC_SECRET_YAML_BLOCK = re.compile(
     r"""
-    (?<![A-Za-z0-9_.-])
+    (?<![A-Za-z0-9.-])
     (?P<key_quote>["']?)
     (?P<key>
         password|passwd|pwd|secret|token|api[._]?key|apikey|
@@ -125,6 +125,7 @@ GENERIC_SECRET_YAML_BLOCK = re.compile(
 GENERIC_SECRET_EXPORT = re.compile(
     r"""
     \bexport\s+
+    [A-Za-z0-9_]*?
     (?P<key>
         PASSWORD|PASSWD|PWD|SECRET|TOKEN|API[._]?KEY|APIKEY|
         ACCESS[._]?TOKEN|AUTH[._]?TOKEN|REFRESH[._]?TOKEN|

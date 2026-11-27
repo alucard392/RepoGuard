@@ -14,7 +14,7 @@ Include the affected version or commit, operating system, Python version, scan m
 
 ## Scope and limitations
 
-RepoGuard is a local defensive scanner. It does not upload scanned content or modify the repository. Detection is heuristic and cannot guarantee that all secrets are found. A clean scan is not a security certification.
+Noxwarden is a local defensive scanner. It does not upload scanned content or modify the repository. Detection is heuristic and cannot guarantee that all secrets are found. A clean scan is not a security certification.
 
 If a real credential is discovered, revoke or rotate it immediately. Removing it from the current working tree does not remove it from Git history or invalidate it.
 

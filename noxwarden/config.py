@@ -1,4 +1,4 @@
-"""Configuration constants and validation for RepoGuard."""
+"""Configuration constants and validation for Noxwarden."""
 
 from __future__ import annotations
 
@@ -49,15 +49,15 @@ class Config:
     max_size_mb: float = DEFAULT_MAX_SIZE_MB
     fail_on: str = DEFAULT_FAIL_ON
     fmt: str = "text"
-    ignore_file: str = ".repoguardignore"
+    ignore_file: str = ".noxwardenignore"
 
     def __post_init__(self) -> None:
         if self.fail_on not in SEVERITY_ORDER:
             raise ValueError(
                 f"--fail-on must be one of {', '.join(sorted(SEVERITY_ORDER))}"
             )
-        if self.fmt not in {"text", "json"}:
-            raise ValueError("--format must be text or json")
+        if self.fmt not in {"text", "json", "sarif"}:
+            raise ValueError("--format must be text, json, or sarif")
         self.max_size_mb = validate_max_size_mb(self.max_size_mb)
 
     @property

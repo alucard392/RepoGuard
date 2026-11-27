@@ -1,9 +1,9 @@
-"""Tests for secret/content detection in repoguard.detectors."""
+"""Tests for secret/content detection in noxwarden.detectors."""
 from __future__ import annotations
 
 import unittest
 
-from repoguard.detectors import detect_secrets, is_placeholder
+from noxwarden.detectors import detect_secrets, is_placeholder
 
 # Synthetic values are assembled from fragments so a repository self-scan
 # does not mistake the test fixtures for actual credentials.
@@ -167,9 +167,9 @@ class FindingRedactionTests(unittest.TestCase):
     def test_detectors_source_not_self_flagged(self) -> None:
         """Generic-secret must not flag detectors.py's own definition."""
         import inspect
-        import repoguard.detectors as detectors_mod
+        import noxwarden.detectors as detectors_mod
         source = inspect.getsource(detectors_mod)
-        finds = detect_secrets("repoguard/detectors.py", source)
+        finds = detect_secrets("noxwarden/detectors.py", source)
         generic = [f for f in finds if f.rule_id == "generic-secret"]
         self.assertEqual(generic, [], [f.snippet for f in generic])
 

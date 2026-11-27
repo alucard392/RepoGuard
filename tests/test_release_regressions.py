@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from repoguard.detectors import detect_secrets
-from repoguard.output import format_error_json, format_result_json
-from repoguard.scanner import ScanResult, _relative_prefix, scan_repository
+from noxwarden.detectors import detect_secrets
+from noxwarden.output import format_error_json, format_result_json
+from noxwarden.scanner import ScanResult, _relative_prefix, scan_repository
 
 
 class StagedPathRegressionTests(unittest.TestCase):

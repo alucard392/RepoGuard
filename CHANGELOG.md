@@ -41,3 +41,28 @@ All notable user-visible changes are documented here.
 - Wheel and source distribution build successfully.
 - No third-party runtime dependencies (stdlib only).
 - CI workflow tests on Ubuntu, Windows, macOS × Python 3.10–3.13.
+
+
+## 0.2.0 (unreleased)
+
+### Project identity
+- Renamed the distribution, import package, and primary CLI from RepoGuard/`repoguard` to Noxwarden/`noxwarden`.
+- Retained a deprecated `repoguard` import/CLI compatibility shim and legacy `.repoguardignore` support for one migration cycle.
+
+### Features
+- Added SARIF 2.1.0 output with relative artifact URIs, rule metadata, severity mapping, and stable partial fingerprints.
+- Added privacy-preserving baselines with atomic writes and hash-only finding identities.
+- Added balanced, strict, and permissive policy profiles plus validated custom JSON configuration.
+- Added per-file scan progress callbacks for working-tree and staged scans; CLI progress stays on stderr.
+- Added live progress reporting, cancellation, policy selection, baseline load/save, and SARIF export to the desktop GUI.
+- Updated the desktop interface to a dark slate/indigo theme.
+
+### Security and reliability
+- Baseline files never persist raw secret values, source snippets, or absolute scan roots.
+- Policy configuration rejects unknown fields, malformed types, negated ignore rules, and invalid severity values.
+- SARIF output contains only redacted evidence and repository-relative paths.
+- Preserved cancellation and backwards-compatible ScanController test invocation.
+
+### Tests
+- Added regression coverage for SARIF structure and redaction, baseline privacy and matching, policy validation, progress totals, and CLI integration.
+- Current verification: 133 pytest tests, 38 subtests, and 133 unittest tests pass locally; Ruff, compileall, self-scan, wheel/sdist build, twine validation, and fresh-venv smoke tests pass. Cross-platform CI and hands-on GUI acceptance remain release gates.

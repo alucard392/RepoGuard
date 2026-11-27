@@ -116,6 +116,13 @@ def staged_paths(cwd: str) -> list[str]:
     return [entry.path for entry in staged_entries(cwd) if entry.status != "D"]
 
 
+def index_paths(cwd: str) -> list[str]:
+    """Return every path present in the Git index, not only changed paths."""
+
+    out = run_git(["ls-files", "-z"], cwd)
+    return [path for path in out.split("\0") if path]
+
+
 def staged_size(cwd: str, path: str) -> int:
     """Return the size in bytes of the staged blob for *path*."""
 
@@ -153,11 +160,11 @@ def staged_blob_bytes(cwd: str, path: str) -> bytes:
 
 
 def staged_ignore_patterns(cwd: str) -> list[str]:
-    """Return .repoguardignore patterns from the Git index (staged version)."""
+    """Return .noxwardenignore patterns from the Git index (staged version)."""
     try:
-        return run_git(["cat-file", "blob", ":.repoguardignore"], cwd).splitlines()
+        return run_git(["cat-file", "blob", ":.noxwardenignore"], cwd).splitlines()
     except GitError:
-        # No staged .repoguardignore
+        # No staged .noxwardenignore
         return []
 
 

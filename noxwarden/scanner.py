@@ -9,8 +9,9 @@ from __future__ import annotations
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Callable
 
 from .config import DEFAULT_MAX_SIZE_MB, READ_LIMIT_BYTES, validate_max_size_mb
 from .detectors import Finding, detect_secrets
@@ -24,6 +25,7 @@ from .files import (
 from .ignore import IgnoreMatcher, load_ignore_file
 from .staged import (
     GitError,
+    index_paths,
     repo_top_level,
     staged_blob_bytes,
     staged_entries,
@@ -79,6 +81,8 @@ class ScanResult:
     # Track incomplete scan conditions
     skipped_files: list[dict] = field(default_factory=list)  # Files skipped with reason
     incomplete: bool = False  # True if scan was incomplete
+    baseline_matched: int = 0
+    baseline_resolved: int = 0
 
     @property
     def counts(self) -> dict[str, int]:
@@ -178,10 +182,18 @@ def _scan_working_tree(
     warnings: list[str],
     cancel_event: threading.Event | None,
     skipped_files: list[dict] | None = None,
+    progress_callback: Callable[[dict[str, object]], None] | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
-    for entry in walk_files(root, warnings):
+    entries = []
+    for discovered in walk_files(root, warnings):
         _check_cancel(cancel_event)
+        entries.append(discovered)
+    total = len(entries)
+    for index, entry in enumerate(entries, start=1):
+        _check_cancel(cancel_event)
+        if progress_callback is not None:
+            progress_callback({"current": index, "total": total, "path": entry.rel_path, "phase": "working-tree"})
         if ignore.matches(entry.rel_path):
             # Intentionally ignored files don't count as incomplete scan
             continue
@@ -246,37 +258,42 @@ def _scan_staged(
     warnings: list[str],
     cancel_event: threading.Event | None,
     skipped_files: list[dict] | None = None,
+    progress_callback: Callable[[dict[str, object]], None] | None = None,
+    extra_ignore_patterns: tuple[str, ...] | list[str] = (),
 ) -> list[Finding]:
     top = repo_top_level(root)
     prefix = _relative_prefix(root, top)
 
-    # Load ignore patterns from staged .repoguardignore (index version)
+    # Load ignore patterns from staged .noxwardenignore (index version)
     # Staged scans MUST use the staged ignore file, not the working-tree version
-    staged_ignore = IgnoreMatcher(staged_ignore_patterns(top))
+    staged_ignore = IgnoreMatcher((*staged_ignore_patterns(top), *extra_ignore_patterns))
 
-    # Warn if working-tree .repoguardignore differs from staged
+    # Warn if working-tree .noxwardenignore differs from staged
     if staged_ignore != ignore:
         # Only warn if there are actual differences
         working_patterns = ignore.rooted_patterns + ignore.path_patterns + ignore.directory_prefixes + ignore.basename_patterns + ignore.deep_path_patterns
         staged_patterns_list = staged_ignore.rooted_patterns + staged_ignore.path_patterns + staged_ignore.directory_prefixes + staged_ignore.basename_patterns + staged_ignore.deep_path_patterns
         if working_patterns != staged_patterns_list:
-            warnings.append("staged scan uses .repoguardignore from Git index; working-tree version differs")
+            warnings.append("staged scan uses .noxwardenignore from Git index; working-tree version differs")
 
     findings: list[Finding] = []
+    visible_entries = []
+    for staged_entry in staged_entries(top):
+        if staged_entry.status == "D":
+            continue
+        staged_path = staged_entry.path
+        if prefix and not (staged_path == prefix or staged_path.startswith(prefix + "/")):
+            continue
+        rel = staged_path[len(prefix) + 1:] if prefix else staged_path
+        if rel:
+            visible_entries.append((staged_entry, rel))
+    total = len(visible_entries)
 
-    for entry in staged_entries(top):
-        if entry.status == "D":
-            continue
+    for index, (entry, rel_path) in enumerate(visible_entries, start=1):
         path = entry.path
-        if prefix:
-            if not (path == prefix or path.startswith(prefix + "/")):
-                continue
-            rel_path = path[len(prefix) + 1 :]
-        else:
-            rel_path = path
-        if not rel_path:
-            continue
         _check_cancel(cancel_event)
+        if progress_callback is not None:
+            progress_callback({"current": index, "total": total, "path": rel_path, "phase": "staged"})
         if staged_ignore.matches(rel_path):
             # Intentionally ignored files don't count as incomplete scan
             continue
@@ -349,12 +366,10 @@ def _staged_hygiene_findings(top: str, prefix: str, warnings: list[str]) -> list
     findings: list[Finding] = []
 
     try:
-        # List all staged files at the scan root
+        # Hygiene checks describe the complete staged snapshot, not just the
+        # subset of files changed in this commit. Use the full Git index here.
         staged_files = set()
-        for entry in staged_entries(top):
-            if entry.status == "D":
-                continue
-            path = entry.path
+        for path in index_paths(top):
             if prefix:
                 if not (path == prefix or path.startswith(prefix + "/")):
                     continue
@@ -412,8 +427,12 @@ def scan_repository(
     *,
     staged: bool = False,
     max_size_mb: float = DEFAULT_MAX_SIZE_MB,
-    ignore_file: str = ".repoguardignore",
+    ignore_file: str = ".noxwardenignore",
     cancel_event: threading.Event | None = None,
+    progress_callback: Callable[[dict[str, object]], None] | None = None,
+    extra_ignore_patterns: tuple[str, ...] | list[str] = (),
+    enabled_rules: frozenset[str] | set[str] | None = None,
+    severity_overrides: dict[str, str] | None = None,
 ) -> ScanResult:
     """Scan *path* and return a :class:`ScanResult`.
 
@@ -438,22 +457,38 @@ def scan_repository(
     warnings: list[str] = []
     max_size_bytes = int(max_size_mb * 1024 * 1024)
     ignore = load_ignore_file(os.path.join(root, ignore_file))
+    if extra_ignore_patterns:
+        ignore = IgnoreMatcher((*ignore.raw_patterns, *extra_ignore_patterns))
+    if not staged and os.path.isfile(os.path.join(root, ignore_file)):
+        warnings.append(
+            f"{ignore_file} in the scanned folder excludes files from this scan; "
+            "review it if the repository is untrusted"
+        )
     skipped_files: list[dict] = []
     started = time.monotonic()
 
     try:
         if staged:
             findings = _scan_staged(
-                root, ignore, max_size_bytes, warnings, cancel_event, skipped_files
+                root, ignore, max_size_bytes, warnings, cancel_event, skipped_files,
+                progress_callback, extra_ignore_patterns,
             )
         else:
             findings = _scan_working_tree(
-                root, ignore, max_size_bytes, warnings, cancel_event, skipped_files
+                root, ignore, max_size_bytes, warnings, cancel_event, skipped_files,
+                progress_callback,
             )
             findings.extend(_hygiene_findings(root, warnings))
     except GitError as exc:
         raise ScanError(str(exc)) from exc
 
+    if enabled_rules is not None:
+        findings = [finding for finding in findings if finding.rule_id in enabled_rules]
+    if severity_overrides:
+        findings = [
+            replace(finding, severity=severity_overrides.get(finding.rule_id, finding.severity))
+            for finding in findings
+        ]
     findings = _dedupe(findings)
     findings.sort(key=_finding_sort_key)
 

@@ -30,5 +30,5 @@ body:
       options:
         - label: I understand the project prioritizes offline operation and no third-party runtime dependencies.
           required: true
-        - label: I understand RepoGuard must remain read-only by default.
+        - label: I understand Noxwarden must remain read-only by default.
           required: true

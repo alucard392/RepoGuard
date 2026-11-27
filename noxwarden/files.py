@@ -31,7 +31,7 @@ SKIP_DIRS_GENERATED = frozenset({
 BINARY_EXTENSIONS = frozenset({
     ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp",
     ".zip", ".gz", ".tar", ".bz2", ".xz", ".7z", ".rar",
-    ".pdf", ".exe", ".dll", ".so", ".dylib", ".bin", ".dat",
+    ".pdf", ".exe", ".dll", ".so", ".dylib",
     ".pyc", ".pyd", ".class", ".o", ".a", ".lib",
     ".mp3", ".mp4", ".wav", ".avi", ".mov", ".wmv",
     ".woff", ".woff2", ".ttf", ".eot", ".otf",

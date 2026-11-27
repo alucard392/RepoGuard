@@ -6,6 +6,7 @@ Detection is heuristic and intentionally does not claim completeness.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, replace
 
@@ -56,6 +57,8 @@ class Finding:
     line: int | None
     snippet: str
     fix: str
+    fingerprint: str | None = None
+    line_hash: str | None = None
 
 
 def is_placeholder(value: str) -> bool:
@@ -111,7 +114,6 @@ def is_likely_non_secret(value: str) -> bool:
 
 def _redact_private_key_content(content: str) -> str:
     """Redact private key material in PEM blocks and JSON-escaped PEM blocks."""
-    import re
 
     # Pattern for PEM private key blocks (including those with escaped newlines)
     pem_pattern = re.compile(
@@ -132,15 +134,6 @@ def _redact_private_key_content(content: str) -> str:
     result = pem_pattern.sub('[REDACTED PRIVATE KEY]', result)
 
     return result
-
-
-def _redact_value(value: str) -> str:
-    """Return a redacted rendering of *value* (never the raw secret)."""
-
-    value = value.strip()
-    if len(value) <= 8:
-        return "[REDACTED]"
-    return value[:3] + "***" + value[-3:]
 
 
 def _merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
@@ -284,6 +277,11 @@ def detect_secrets(path: str, content: str) -> list[Finding]:
             fix="Move the secret to an environment variable or secrets manager",
         )))
 
+    gcp_has_key = bool(
+        re.search(r"""["']private_key["']\s*:\s*["']""", content, re.IGNORECASE)
+        and PEM_PRIVATE_KEY.search(content)
+    )
+
     for lineno, line in enumerate(content.splitlines(), start=1):
         line_findings: list[Finding] = []
         token_spans: list[tuple[int, int]] = []
@@ -316,11 +314,7 @@ def detect_secrets(path: str, content: str) -> list[Finding]:
 
         # The service_account type marker is metadata. Require a private_key
         # field somewhere in the same JSON document before reporting a key.
-        if (
-            GCP_SERVICE_ACCOUNT.search(line)
-            and re.search(r"""["']private_key["']\s*:\s*["']""", content, re.IGNORECASE)
-            and PEM_PRIVATE_KEY.search(content)
-        ):
+        if GCP_SERVICE_ACCOUNT.search(line) and gcp_has_key:
             for match in GCP_SERVICE_ACCOUNT.finditer(line):
                 token_spans.append((match.start(), match.end()))
                 line_findings.append(Finding(
@@ -480,4 +474,18 @@ def detect_secrets(path: str, content: str) -> list[Finding]:
             if yaml_lineno == lineno:
                 findings.append(replace(finding, snippet=snippet))
 
-    return findings
+    # Store only a one-way identity hash for baseline matching. The raw line
+    # is never added to the Finding or any exported report.
+    raw_lines = content.splitlines()
+    identified: list[Finding] = []
+    for finding in findings:
+        raw_line = (
+            raw_lines[finding.line - 1]
+            if finding.line is not None and 0 < finding.line <= len(raw_lines)
+            else finding.snippet
+        )
+        line_hash = hashlib.sha256(raw_line.encode("utf-8", errors="replace")).hexdigest()
+        identity = f"{finding.rule_id}\0{path}\0{line_hash}"
+        digest = hashlib.sha256(identity.encode("utf-8", errors="replace")).hexdigest()
+        identified.append(replace(finding, fingerprint=digest, line_hash=line_hash))
+    return identified

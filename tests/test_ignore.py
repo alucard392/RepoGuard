@@ -1,13 +1,32 @@
-"""Tests for .repoguardignore matching."""
+"""Tests for .noxwardenignore matching."""
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
-from repoguard.ignore import IgnoreMatcher
+from noxwarden.ignore import IgnoreMatcher, load_ignore_from_dir
 
 
 class IgnoreMatcherTests(unittest.TestCase):
+
+    def test_legacy_ignore_filename_is_supported(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / ".repoguardignore").write_text("legacy.secret\n", encoding="utf-8")
+            matcher = load_ignore_from_dir(temp)
+            self.assertTrue(matcher.matches("legacy.secret"))
+
+    def test_new_ignore_filename_takes_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / ".repoguardignore").write_text("legacy.secret\n", encoding="utf-8")
+            (root / ".noxwardenignore").write_text("new.secret\n", encoding="utf-8")
+            matcher = load_ignore_from_dir(temp)
+            self.assertTrue(matcher.matches("new.secret"))
+            self.assertFalse(matcher.matches("legacy.secret"))
+
     def test_glob_pattern(self) -> None:
         m = IgnoreMatcher(["*.log"])
         self.assertTrue(m.matches("app.log"))

@@ -3,14 +3,14 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "repoguard"
-version = "0.1.0"
+name = "noxwarden"
+version = "0.2.0"
 description = "Local, offline repository hygiene scanner for secrets and common mistakes."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{name = "RepoGuard contributors"}]
+authors = [{name = "Noxwarden contributors"}]
 keywords = ["secrets", "scanner", "github", "hygiene", "cli", "tkinter"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -25,14 +25,23 @@ classifiers = [
 ]
 
 [project.scripts]
+noxwarden = "noxwarden.__main__:main"
+# Temporary compatibility command; removed in a future major release.
 repoguard = "repoguard.__main__:main"
 
 [tool.setuptools]
-packages = ["repoguard"]
+packages = ["noxwarden", "repoguard"]
 include-package-data = true
 
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W"]
+
 [tool.setuptools.package-data]
-repoguard = ["py.typed"]
+noxwarden = ["py.typed"]
 
 [tool.setuptools.exclude-package-data]
 "*" = ["__pycache__/*", "*.pyc", "*.pyo", ".pytest_cache/*"]

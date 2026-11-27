@@ -5,9 +5,10 @@ include SECURITY.md
 include CONTRIBUTING.md
 include CODE_OF_CONDUCT.md
 include SUPPORT.md
-recursive-include docs *.html *.png
+recursive-include docs *.md *.html
 recursive-include tests *.py
-prune repoguard.egg-info
+prune docs/superpowers
+prune noxwarden.egg-info
 prune build
 prune dist
 global-exclude *.py[cod]

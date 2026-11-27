@@ -10,9 +10,9 @@ Thanks for considering a contribution. Keep changes focused, testable and safe.
 - No third-party runtime dependencies
 
     python -m unittest discover -s tests -v
-    python -m compileall -q repoguard tests
-    python -m repoguard --help
-    python -m repoguard --version
+    python -m compileall -q noxwarden tests
+    python -m noxwarden --help
+    python -m noxwarden --version
     python -m build
 
 ## Pull requests

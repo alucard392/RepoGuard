@@ -1,4 +1,4 @@
-"""Conservative, documented .repoguardignore matching.
+"""Conservative, documented .noxwardenignore matching.
 
 Supported: comments/blank lines, basename globs at any depth, root-anchored
 patterns, directory prefixes, and leading **/ patterns. Negation is not
@@ -17,6 +17,7 @@ class IgnoreMatcher:
     """Match ignore patterns against normalized root-relative file paths."""
 
     def __init__(self, patterns: Sequence[str]) -> None:
+        self.raw_patterns = tuple(patterns)
         self.directory_prefixes: list[str] = []
         self.rooted_patterns: list[str] = []
         self.path_patterns: list[str] = []
@@ -88,5 +89,12 @@ def load_ignore_file(path: str) -> IgnoreMatcher:
 
 
 def load_ignore_from_dir(root: str) -> IgnoreMatcher:
-    """Load .repoguardignore from the scan root."""
-    return load_ignore_file(str(Path(root) / ".repoguardignore"))
+    """Load .noxwardenignore, falling back to the legacy .repoguardignore."""
+    directory = Path(root)
+    current = directory / ".noxwardenignore"
+    legacy = directory / ".repoguardignore"
+    if current.is_file():
+        return load_ignore_file(str(current))
+    if legacy.is_file():
+        return load_ignore_file(str(legacy))
+    return IgnoreMatcher([])

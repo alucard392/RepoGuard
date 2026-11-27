@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from repoguard.staged import GitError, iter_staged, staged_entries, staged_paths
-from repoguard.scanner import scan_repository
+from noxwarden.staged import GitError, index_paths, iter_staged, staged_entries, staged_paths
+from noxwarden.scanner import scan_repository
 
 FAKE_TOKEN = "gh" + "p_" + "1234567890abcdef" + "1234567890abcdef" + "1234abcd"
 
@@ -31,6 +31,32 @@ class StagedTests(unittest.TestCase):
 
     def _commit(self, message: str = "c") -> None:
         run(["git", "commit", "--allow-empty", "-m", message], str(self.root))
+
+
+    def test_staged_hygiene_uses_full_index_not_only_changed_files(self) -> None:
+        """Unchanged root metadata remains present in the staged snapshot."""
+        for name, content in (
+            ("README.md", "# project\n"),
+            ("LICENSE", "MIT\n"),
+            (".gitignore", "*.pyc\n"),
+        ):
+            (self.root / name).write_text(content, encoding="utf-8")
+        run(["git", "add", "README.md", "LICENSE", ".gitignore"], str(self.root))
+        run(["git", "commit", "-m", "add repository metadata"], str(self.root))
+
+        (self.root / "changed.py").write_text("print('changed')\n", encoding="utf-8")
+        run(["git", "add", "changed.py"], str(self.root))
+
+        self.assertEqual(
+            set(index_paths(str(self.root))),
+            {"README.md", "LICENSE", ".gitignore", "changed.py"},
+        )
+        result = scan_repository(str(self.root), staged=True)
+        missing_rules = {"missing-readme", "missing-license", "missing-gitignore"}
+        self.assertFalse(
+            any(finding.rule_id in missing_rules for finding in result.findings),
+            result.findings,
+        )
 
     def test_staged_blob_not_working_tree(self) -> None:
         (self.root / "a.txt").write_text("staged content\n")

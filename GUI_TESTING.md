@@ -1,6 +1,6 @@
 # GUI Manual Test Checklist
 
-Run with python -m repoguard gui. Use a disposable test repository containing no real credentials.
+Run with python -m noxwarden gui. Use a disposable test repository containing no real credentials.
 
 ## Automated local smoke coverage completed
 

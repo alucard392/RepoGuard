@@ -1,53 +1,52 @@
-# RepoGuard — Publication and Verification Summary
+# Noxwarden 0.2.0 — Local Release Candidate Summary
 
-**Repository status:** Public source repository published. The application/test baseline passed the documented local and CI checks; a tagged package release has not been made.
+**Status:** The Noxwarden 0.2.0 candidate is built and locally verified. It is on the local branch `rename/noxwarden` and has not yet been committed or pushed. The existing public GitHub repository is still named RepoGuard.
 
-- Repository: https://github.com/alucard392/RepoGuard
-- Default branch: `main`
-- Last verified application/test commit: `9d78db9f80457c242cdd6a8ed2dc9d6dbf7c2065`
-- Package version: `0.1.0`
+- Current local branch: `rename/noxwarden`
+- Existing public repository: https://github.com/alucard392/RepoGuard
+- Local package version: `0.2.0`
 - License: MIT
+- Runtime dependencies: Python standard library only
+- Primary distribution/import/CLI: `noxwarden`
+- Temporary compatibility package and command: `repoguard`
 
 ## Verification evidence
 
-The following results apply to application/test commit `9d78db9`. Subsequent changes to the release documentation are documentation-only; they do not alter application code or tests.
-
 | Check | Result |
 |---|---|
-| Unit and integration tests (local) | 106 passed, 0 skipped, 0 failed |
-| GitHub Actions test matrix | 12/12 passed: Ubuntu, Windows, macOS × Python 3.10–3.13 |
-| Source and wheel build job | Passed |
+| pytest | 133 passed, 38 subtests, 0 failures |
+| unittest discovery | 133 tests passed, 0 failures |
+| Ruff | Passed (E4/E7/E9/F/W) |
 | Python compilation | Passed |
-| Fresh wheel installation and CLI/import smoke tests | Passed |
-| Binary-only / oversized-text CLI behavior | Passed |
-| Repository self-scan | 0 findings, 0 warnings; scan complete |
-| Git diff checks | Passed |
+| Repository self-scan | 0 findings |
+| Wheel and source distribution | Built successfully |
+| Twine metadata validation | Both distributions passed |
+| Fresh virtual-environment installation | Passed with `--no-deps` |
+| Installed CLI compatibility | `noxwarden` and `repoguard` commands passed |
+| Installed SARIF/baseline smoke test | SARIF 2.1.0 parsed; evidence redaction and hash-only baseline round-trip passed |
+| Source archive | 52 files; internal planning notes excluded |
 
-The full green CI run was recorded for the application/test commit above. Do not interpret this as a fresh CI run for every later documentation-only commit. The repository's Actions tab contains the workflow history.
+These are local checks on the current working tree. They do not replace the GitHub Actions matrix.
 
-## Published contents
+## What is implemented
 
-The public repository contains the application source, CLI and Tkinter GUI, regression tests, README, MIT license, security and contribution policies, project documentation, screenshot, issue and pull-request templates, Dependabot configuration, and cross-platform CI workflow.
+- SARIF 2.1.0 export with repository-relative paths, rule metadata, severity mapping and stable fingerprints.
+- Hash-only baselines with new/matched/resolved finding comparison.
+- Balanced, strict and permissive profiles, plus validated custom JSON policy.
+- Real per-file progress for working-tree and staged scans, cancellation and stderr-safe CLI progress.
+- Updated Tkinter GUI with a dark slate/indigo interface, live progress, filtering, policy selection, baseline actions and SARIF export.
+- Noxwarden package and CLI identity, with a temporary RepoGuard compatibility shim and legacy ignore-file fallback.
+- SHA-pinned GitHub Actions CI and a SARIF upload workflow for GitHub code scanning.
 
-Local synthetic fixtures, caches, build outputs, virtual environments, and internal planning notes are excluded from the public branch.
+## Remaining release gates
 
-## Outstanding work and limitations
+1. Complete hands-on GUI visual/interaction acceptance. The remote desktop screenshot capture was not reliable enough to publish as a product screenshot.
+2. Push the local branch and open a pull request; verify CI on Ubuntu, Windows and macOS with Python 3.10–3.13.
+3. Rename the GitHub repository from RepoGuard to Noxwarden. The browser session requires the account owner to sign in before this action can proceed.
+4. Configure branch protection, private vulnerability reporting, Dependabot alerts and code-scanning settings where available.
+5. Complete trademark checks before commercial use. A similar `NX Warden` technology brand exists; Noxwarden is not trademark-cleared.
+6. Create the v0.2.0 GitHub Release only after the gates above. PyPI publication remains a separate decision.
 
-- Manual visual and interaction testing of the GUI has not been completed. Automated Tk window/guide smoke testing and GUI unit tests passed.
-- No GitHub Release or pushed version tag exists yet.
-- The package has not been published to PyPI.
-- Branch protection, private vulnerability reporting, GitHub secret scanning/push protection, and GitHub Pages have not been configured or verified.
-- Secret detection is heuristic. A clean scan is not a guarantee that a repository contains no secrets.
+## Limitations
 
-## Release decision
-
-The source repository is published and the application/test baseline passed its recorded automated quality gates. It is suitable for public source-code review and use with the limitations documented in README.md. Treat a tagged binary/package release as a separate step after manual GUI review and consideration of the GitHub security settings.
-
-## Reproduce the checks
-
-```bash
-python -m unittest discover -s tests -v
-python -m compileall -q repoguard tests
-python -m build
-python -m repoguard scan . --format json
-```
+Secret detection remains heuristic. Obfuscated or split secrets can be missed, and generic rules can produce false positives. A clean scan is not a security certification. If a real credential may have leaked, revoke or rotate it immediately.

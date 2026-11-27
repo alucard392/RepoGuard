@@ -1,25 +1,25 @@
-# RepoGuard Architecture
+# Noxwarden Architecture
 
 ## Overview
 
-RepoGuard is a local, offline repository hygiene scanner implemented in Python 3.10+ using only the standard library. It provides both a Tkinter desktop GUI and a command-line interface.
+Noxwarden is a local, offline repository hygiene scanner implemented in Python 3.10+ using only the standard library. It provides both a Tkinter desktop GUI and a command-line interface.
 
 ## Main Modules
 
-### `repoguard/__init__.py`
+### `noxwarden/__init__.py`
 Package initialization. Exposes `__version__`.
 
-### `repoguard/__main__.py`
+### `noxwarden/__main__.py`
 CLI entry point. Uses `argparse` for command parsing.
 - `scan` command: runs the scanner with options
 - `gui` command: launches the Tkinter GUI
 
-### `repoguard/config.py`
+### `noxwarden/config.py`
 Centralized configuration and validation.
 - Constants: `DEFAULT_MAX_SIZE_MB`, `DEFAULT_FAIL_ON`, `READ_LIMIT_BYTES`, `SAFE_UPPER_BOUND`, `SEVERITY_ORDER`
 - Validation functions: `validate_max_size_mb`
 
-### `repoguard/patterns.py`
+### `noxwarden/patterns.py`
 All regex patterns for secret detection, extracted from detectors for maintainability.
 - High-confidence token patterns (GitHub, AWS, OpenAI, Google, Stripe, Slack, Azure, GCP, DigitalOcean, Heroku)
 - Database connection string patterns
@@ -29,7 +29,7 @@ All regex patterns for secret detection, extracted from detectors for maintainab
 - High-entropy fallback patterns (base64, hex)
 - Non-secret exclusion patterns (UUID, hash lengths)
 
-### `repoguard/detectors.py`
+### `noxwarden/detectors.py`
 Secret detection engine.
 - `Finding` dataclass: rule_id, severity, path, line, snippet (redacted), fix
 - `detect_secrets(path, content) -> list[Finding]`: Main detection function
@@ -42,7 +42,7 @@ Secret detection engine.
   3. High-entropy fallback (base64/hex strings with entropy >= 4.0)
 - `_redact_spans(line, spans) -> str`: Redacts matched regions
 
-### `repoguard/files.py`
+### `noxwarden/files.py`
 File system traversal and filename/size checks.
 - `SKIP_DIRS`: Directories skipped entirely (.git, venv, node_modules, etc.)
 - `BINARY_EXTENSIONS`: Extensions treated as binary (never scanned)
@@ -51,12 +51,12 @@ File system traversal and filename/size checks.
 - `iter_files(root) -> Iterator[tuple[Path, int]]`: Walks tree, yields (path, size)
 - `file_checks(rel_path, size, max_size_bytes) -> list[Finding]`: Size and filename checks
 
-### `repoguard/ignore.py`
-`.repoguardignore` pattern matching.
+### `noxwarden/ignore.py`
+`.noxwardenignore` pattern matching.
 - `IgnoreMatcher`: Supports `**/` (any depth), basename matching, root-anchored paths
 - Pattern types: exact, glob, directory prefix, double-star
 
-### `repoguard/scanner.py`
+### `noxwarden/scanner.py`
 Shared scan engine for CLI and GUI.
 - `scan_repository(root, staged=False, max_size_mb=5.0, cancel_event=None) -> ScanResult`
 - `ScanResult` dataclass: root, mode, findings, warnings, duration_s, counts
@@ -68,12 +68,12 @@ Shared scan engine for CLI and GUI.
   5. Staged Git blob scanning (via `staged.py`)
 - Cancellation support via `threading.Event`
 
-### `repoguard/staged.py`
+### `noxwarden/staged.py`
 Git staged blob scanning.
 - `get_staged_blobs(root) -> dict[str, bytes]`: Uses `git diff --cached --name-status -z` + `git cat-file`
 - Integrates with scanner for staged mode
 
-### `repoguard/output.py`
+### `noxwarden/output.py`
 Output formatting.
 - `format_text(findings, root, summary_only=False) -> str`: Colorized text for TTY
 - `format_json(findings, root, summary_only=False) -> str`: JSON with summary
@@ -83,10 +83,10 @@ Output formatting.
 - `_supports_color() -> bool`: TTY + NO_COLOR check
 - Severity colors: high=red, medium=yellow, low=green
 
-### `repoguard/gui.py`
+### `noxwarden/gui.py`
 Tkinter desktop GUI.
 - `ScanController`: Background thread + queue for scan results
-- `RepoGuardApp`: Main window with:
+- `NoxwardenApp`: Main window with:
   - Header (title, path selector)
   - Toolbar (scan buttons, filters, help)
   - Summary cards (total/high/medium/low counts)
@@ -99,15 +99,15 @@ Tkinter desktop GUI.
 
 ## Application Entry Points
 
-### CLI (`python -m repoguard scan [path]`)
+### CLI (`python -m noxwarden scan [path]`)
 1. Parse arguments
 2. Call `scanner.scan_repository()`
 3. Format output via `output.format_result()` or `output.format_result_json()`
 4. Exit with code based on `--fail-on` threshold
 
-### GUI (`python -m repoguard gui [path]`)
+### GUI (`python -m noxwarden gui [path]`)
 1. Create `tk.Tk()` root window
-2. Instantiate `RepoGuardApp`
+2. Instantiate `NoxwardenApp`
 3. User interacts → `ScanController.start()` → background thread
 4. Controller polls queue → callbacks update UI
 5. Results displayed in table and detail panel
@@ -181,7 +181,7 @@ All configuration is in `config.py`:
 
 ## Packaging
 
-- `pyproject.toml`: setuptools config, entry points (`repoguard`, `python -m repoguard`)
+- `pyproject.toml`: setuptools config, entry points (`noxwarden`, `python -m noxwarden`)
 - `MANIFEST.in`: Includes package, tests, docs, license
 - `py.typed`: PEP 561 marker for type hints
 - Build: `python -m build --no-isolation`
@@ -194,4 +194,4 @@ All configuration is in `config.py`:
 - **Read-only**: Never modifies scanned repository
 - **Redaction mandatory**: Secret values never appear in findings (snippets always redacted)
 - **Heuristic only**: No guarantee of completeness; false positives/negatives possible
-- **Self-scan clean**: RepoGuard's own source passes with .repoguardignore for test fixtures
+- **Self-scan clean**: Noxwarden's own source passes with .noxwardenignore for test fixtures

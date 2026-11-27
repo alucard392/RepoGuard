@@ -8,9 +8,9 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from repoguard.detectors import Finding
-from repoguard.gui import ScanController, USAGE_GUIDE, export_result_json
-from repoguard.scanner import ScanResult
+from noxwarden.detectors import Finding
+from noxwarden.gui import ScanController, USAGE_GUIDE, export_result_json
+from noxwarden.scanner import ScanResult
 
 
 class ScanControllerTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class ScanControllerTests(unittest.TestCase):
     def test_unexpected_error_does_not_echo_scanned_content(self) -> None:
         controller = ScanController()
         with patch(
-            "repoguard.gui.scan_repository",
+            "noxwarden.gui.scan_repository",
             side_effect=RuntimeError("SECRET_SENTINEL_do_not_display"),
         ):
             controller._run("/synthetic", False, 5.0, threading.Event())
@@ -75,7 +75,7 @@ class ScanControllerTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(out_path))
             with open(out_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            self.assertEqual(data["tool"], "repoguard")
+            self.assertEqual(data["tool"], "noxwarden")
             self.assertEqual(data["summary"]["high"], 1)
             self.assertEqual(len(data["findings"]), 1)
 

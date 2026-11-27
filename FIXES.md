@@ -1,11 +1,11 @@
-# Fixes and Improvements - RepoGuard Deep Hardening Mission
+# Fixes and Improvements - Noxwarden Deep Hardening Mission
 
 This document tracks all changes made during the deep hardening mission.
 
 ## Phase 1: Secret Detection Expansion
 
 ### Task 1: Database Connection Strings ✅
-**Files**: `repoguard/patterns.py`, `repoguard/detectors.py`, `tests/test_detectors.py`
+**Files**: `noxwarden/patterns.py`, `noxwarden/detectors.py`, `tests/test_detectors.py`
 
 Added detection for 6 database connection string formats:
 - PostgreSQL: `postgresql://user:pass@host:5432/db` (also `postgres://`)
@@ -18,7 +18,7 @@ Added detection for 6 database connection string formats:
 **Rule ID**: `db-connection-string` | **Severity**: high | **Tests**: 4 new
 
 ### Task 2: Cloud Provider Keys ✅
-**Files**: `repoguard/patterns.py`, `repoguard/detectors.py`, `tests/test_detectors.py`
+**Files**: `noxwarden/patterns.py`, `noxwarden/detectors.py`, `tests/test_detectors.py`
 
 Added detection for 5 cloud provider key types:
 - **Azure Storage Account**: Base64 88 chars ending with `==` (86 chars + `==`)
@@ -30,7 +30,7 @@ Added detection for 5 cloud provider key types:
 **Rule IDs**: `azure-storage-key`, `aws-secret-access-key`, `gcp-service-account`, `digitalocean-token`, `heroku-api-key` | **Severity**: high | **Tests**: 5 new
 
 ### Task 3: SSH Private Key Formats ✅
-**Files**: `repoguard/patterns.py` (existing `PEM_PRIVATE_KEY`), `tests/test_detectors.py`
+**Files**: `noxwarden/patterns.py` (existing `PEM_PRIVATE_KEY`), `tests/test_detectors.py`
 
 Verified existing `PEM_PRIVATE_KEY` pattern already catches:
 - OpenSSH: `-----BEGIN OPENSSH PRIVATE KEY-----`
@@ -41,7 +41,7 @@ Verified existing `PEM_PRIVATE_KEY` pattern already catches:
 **Rule ID**: `private-key` (existing) | **Severity**: high | **Tests**: 3 new (verification)
 
 ### Task 4: High-Entropy Fallback Detection ✅
-**Files**: `repoguard/patterns.py`, `repoguard/detectors.py`, `tests/test_detectors.py`
+**Files**: `noxwarden/patterns.py`, `noxwarden/detectors.py`, `tests/test_detectors.py`
 
 Added entropy-based detection for secrets without recognizable keys:
 - **Base64 strings**: 32+ chars (`A-Za-z0-9+/=`) with entropy ≥ 4.0
@@ -53,7 +53,7 @@ Added entropy-based detection for secrets without recognizable keys:
 ## Phase 2: Sensitive File Detection
 
 ### Task 5: Expanded Sensitive Filenames ✅
-**Files**: `repoguard/files.py`, `tests/test_files.py`
+**Files**: `noxwarden/files.py`, `tests/test_files.py`
 
 Added to `SENSITIVE_FILENAMES`:
 - Docker: `docker/config.json`, `.docker/config.json`
@@ -69,9 +69,9 @@ Added backup file pattern detection (basename matching):
 ## Phase 3: Architecture Improvements
 
 ### Task 6: Extract Patterns Module ✅
-**Files**: `repoguard/patterns.py` (new), `repoguard/detectors.py` (modified)
+**Files**: `noxwarden/patterns.py` (new), `noxwarden/detectors.py` (modified)
 
-Created `repoguard/patterns.py` with all 26 regex constants:
+Created `noxwarden/patterns.py` with all 26 regex constants:
 - 16 token patterns (GitHub, AWS, OpenAI, Google, Stripe, Slack, Azure, GCP, DigitalOcean, Heroku, DB connection strings, SSH keys)
 - Generic secret pattern (`GENERIC_SECRET`)
 - 6 placeholder suppression constants
@@ -81,7 +81,7 @@ Created `repoguard/patterns.py` with all 26 regex constants:
 Updated `detectors.py` to import from `patterns`. All 86 tests pass.
 
 ### Task 7: CLI --verbose/--quiet Modes ✅
-**Files**: `repoguard/__main__.py`, `repoguard/output.py`, `tests/test_cli.py`
+**Files**: `noxwarden/__main__.py`, `noxwarden/output.py`, `tests/test_cli.py`
 
 Added scan arguments:
 - `--verbose`: Show warnings and detailed progress
@@ -91,9 +91,9 @@ Added scan arguments:
 Modified output logic in `__main__.py` to respect flags. Text and JSON formatters updated with `summary_only` parameter.
 
 ### Task 8: CLI --summary-only Output ✅
-**Files**: `repoguard/__main__.py`, `repoguard/output.py`
+**Files**: `noxwarden/__main__.py`, `noxwarden/output.py`
 
-Text summary: `Repoguard: 35 finding(s) in RepoGuard (high: 29, medium: 6, low: 0)`
+Text summary: `Noxwarden: 35 finding(s) in Noxwarden (high: 29, medium: 6, low: 0)`
 JSON summary: Includes `summary` object only, no `findings` array
 
 Works with both `--format text` and `--format json`.
@@ -101,7 +101,7 @@ Works with both `--format text` and `--format json`.
 ## Phase 4: GUI Improvements
 
 ### Task 9: Visual Polish ✅
-**Files**: `repoguard/gui.py`
+**Files**: `noxwarden/gui.py`
 
 Visual improvements:
 - Increased padding/margins throughout (cards: 12-16px, toolbar: 10px, filters: 8px)
@@ -115,7 +115,7 @@ Visual improvements:
 - Updated ttk styles for TButton, TEntry, TCombobox, Treeview
 
 ### Task 10: Background Scanning Reliability ✅
-**Files**: `repoguard/gui.py`
+**Files**: `noxwarden/gui.py`
 
 Enhanced `ScanController`:
 - Queue fully drained on cancel (poll loop continues until empty)
@@ -131,10 +131,10 @@ Enhanced `ScanController`:
 
 Verified:
 - `python -m build --no-isolation` → wheel + sdist created
-- Wheel contains: `repoguard/` package, `py.typed`, no `__pycache__`, no tests
-- Fresh venv install works: `pip install dist/repoguard-0.1.0-py3-none-any.whl`
-- CLI works outside source tree: `repoguard --version`, `repoguard scan --help`
-- GUI module importable: `python -m repoguard gui --help`
+- Wheel contains: `noxwarden/` package, `py.typed`, no `__pycache__`, no tests
+- Fresh venv install works: `pip install dist/noxwarden-0.1.0-py3-none-any.whl`
+- CLI works outside source tree: `noxwarden --version`, `noxwarden scan --help`
+- GUI module importable: `python -m noxwarden gui --help`
 - Zero runtime dependencies (stdlib only)
 
 ### Task 13: Documentation Updates ✅
@@ -156,9 +156,9 @@ Created ARCHITECTURE.md:
 - Security model
 
 ### Task 14: Self-Scan Validation ✅
-**Files**: `.repoguardignore` (new), `AUDIT.md`, `FIXES.md`
+**Files**: `.noxwardenignore` (new), `AUDIT.md`, `FIXES.md`
 
-Created `.repoguardignore`:
+Created `.noxwardenignore`:
 ```
 tests/
 docs/superpowers/
@@ -176,16 +176,16 @@ All findings were legitimate test fixtures and documentation examples - no real 
 ### Task 15: Final Verification ✅
 **Commands verified**:
 - `python -m pytest tests/ -v` → 86 passed, 35 subtests
-- `python -m compileall -q repoguard tests` → No syntax errors
+- `python -m compileall -q noxwarden tests` → No syntax errors
 - `python -m build --no-isolation` → Success
 - Fresh venv install + test → All pass
-- `repoguard scan .` → Clean (exit 0)
-- `repoguard scan --staged .` → Works in git repo
-- `repoguard scan --format json .` → Valid JSON
-- `repoguard scan --verbose .` → Shows progress
-- `repoguard scan --quiet .` → Suppressed output
-- `repoguard scan --summary-only --format json .` → Summary JSON
-- `python -m repoguard gui .` → GUI launches (headless error handled)
+- `noxwarden scan .` → Clean (exit 0)
+- `noxwarden scan --staged .` → Works in git repo
+- `noxwarden scan --format json .` → Valid JSON
+- `noxwarden scan --verbose .` → Shows progress
+- `noxwarden scan --quiet .` → Suppressed output
+- `noxwarden scan --summary-only --format json .` → Summary JSON
+- `python -m noxwarden gui .` → GUI launches (headless error handled)
 
 ### Dependency Review ✅
 - Fresh venv `pip list` → Only stdlib packages
@@ -216,19 +216,19 @@ All 86 tests pass. Test coverage improved across all modules.
 ## Files Changed
 
 ### New Files
-- `repoguard/patterns.py` - Extracted regex patterns
+- `noxwarden/patterns.py` - Extracted regex patterns
 - `ARCHITECTURE.md` - Architecture documentation
-- `.repoguardignore` - Self-scan ignore rules
+- `.noxwardenignore` - Self-scan ignore rules
 - `AUDIT.md` - This audit report
 - `FIXES.md` - This fixes document
 
 ### Modified Files
-- `repoguard/detectors.py` - Detection pipeline, imports from patterns
-- `repoguard/files.py` - Expanded sensitive filenames
-- `repoguard/__main__.py` - CLI flags (--verbose, --quiet, --summary-only)
-- `repoguard/output.py` - Summary-only formatters
-- `repoguard/gui.py` - Visual polish, scanning reliability
-- `repoguard/config.py` - (Minor, if any)
+- `noxwarden/detectors.py` - Detection pipeline, imports from patterns
+- `noxwarden/files.py` - Expanded sensitive filenames
+- `noxwarden/__main__.py` - CLI flags (--verbose, --quiet, --summary-only)
+- `noxwarden/output.py` - Summary-only formatters
+- `noxwarden/gui.py` - Visual polish, scanning reliability
+- `noxwarden/config.py` - (Minor, if any)
 - `README.md` - Updated features and usage
 - `tests/test_detectors.py` - 16 new detection tests
 - `tests/test_files.py` - 5 new file check tests
@@ -237,7 +237,7 @@ All 86 tests pass. Test coverage improved across all modules.
 
 ## Performance
 
-- Scan time for RepoGuard repo: ~0.1-0.2s
+- Scan time for Noxwarden repo: ~0.1-0.2s
 - Memory: READ_LIMIT_BYTES = 10 MiB prevents large file accumulation
 - No performance regressions detected
 

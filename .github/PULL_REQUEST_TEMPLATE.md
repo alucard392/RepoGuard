@@ -6,7 +6,7 @@ Describe the change and the user problem it solves.
 
 - [ ] Unit/integration tests added or updated.
 - [ ] python -m unittest discover -s tests -v passes.
-- [ ] python -m compileall -q repoguard tests passes.
+- [ ] python -m compileall -q noxwarden tests passes.
 - [ ] CLI/GUI behavior manually checked where relevant.
 - [ ] README, CHANGELOG and GUI_TESTING.md updated where relevant.
 
